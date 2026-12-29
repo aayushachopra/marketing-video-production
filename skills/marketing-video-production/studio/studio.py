@@ -3,10 +3,8 @@
   setup                       install the engine, fonts and Python packages
   new <film> [--from demo|characters|words|styles] [--style s] [--size 1080x1920]    start a film
   variant <film> <new> <size> [--style s]    same film, same voices, another shape or look
-  voices <film> [ids] [--takes 3]    record lines locally with Qwen3-TTS, score every take, keep the best
-  design <film> <who>         invent a new voice from voices.<who>.design and .sample, four versions, measured
-  split <film> <who> <audio>  cut one long recording (ElevenLabs, or a person) into that voice's lines
-  draft <film>                guess the timing from the script, so sets can be drawn before the voices exist
+  split <film> <who> <audio>  cut one long recording of a person reading the script into that speaker's lines
+  draft <film>                set the timing from the script. Enough on its own for a film with captions and music
   timeline <film>             lay the lines out in time, find every word, write timeline.json
   score <film>                run the film's score.py: music, effects, mix, loudness, buried-line check
   stills <film> t1 t2 ...     draw those seconds into tmp/stills.jpg
@@ -36,7 +34,7 @@ def setup(a):
     for p in glob.glob(B+'/projects/*/project.json')+glob.glob(B+'/starters/*/project.json'): fonts.update({p+k:v for k,v in json.load(open(p)).get('fonts',{}).items()})
     if not os.path.exists(B+'/package.json'): open(B+'/package.json','w').write('{"name":"film-studio","private":true}')
     subprocess.run(['npm','i','--silent','three@0.170.0','esbuild@0.28.2',*sorted(set(pkgs(fonts)))],cwd=B,check=True)
-    subprocess.run([sys.executable,'-m','pip','install','-q','--break-system-packages','qwen-tts==0.1.1','faster-whisper==1.2.1','soundfile','librosa','scipy','opencv-python-headless','playwright'],check=True)
+    subprocess.run([sys.executable,'-m','pip','install','-q','--break-system-packages','faster-whisper==1.2.1','soundfile','librosa','scipy','opencv-python-headless','playwright'],check=True)
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         try: p.chromium.launch().close()
@@ -64,19 +62,9 @@ def variant(a):
     f,g,size=a[:3]; cfg(f)
     if os.path.exists(P(g)): die(f'{g} exists already')
     shutil.copytree(P(f),P(g),ignore=shutil.ignore_patterns('out','bundle.js','*.jpg')); reshape(g,size,opt(a,'--style')); c=json.load(open(P(g)+'/project.json')); s=open(P(g)+'/project.json').read(); open(P(g)+'/project.json','w').write(s.replace(json.dumps(c['title'],ensure_ascii=False),json.dumps(c['title']+' '+size,ensure_ascii=False),1)); print('made',P(g),'- same voices, timing and mix. Look at grid before rendering: other shapes usually need the camera moved')
-# ---------------------------------------------------------------- voices
+# ---------------------------------------------------------------- the person's own recording, if there is one
 LANG={'English':'en','Spanish':'es','French':'fr','German':'de','Italian':'it','Portuguese':'pt','Russian':'ru'}
 def spoken(c): return [l for l in c['lines'] if l.get('who') and l.get('say')]     # the other lines are silent: {"id","show","secs"}
-def model(kind):
-    import torch; from huggingface_hub import snapshot_download as sd; from qwen_tts import Qwen3TTSModel
-    torch.set_num_threads(CPU); r='Qwen/Qwen3-TTS-12Hz-1.7B-'+kind
-    try: d=sd(r,local_files_only=True)      # a repo name makes the library phone home on every load, so always hand it a folder
-    except Exception: d=sd(r,max_workers=4)
-    gpu=torch.cuda.is_available(); return torch,Qwen3TTSModel.from_pretrained(d,device_map='cuda:0' if gpu else 'cpu',dtype=torch.bfloat16,attn_implementation='sdpa')
-def pitch(y,sr=16000):
-    import librosa,numpy as np
-    f,_,_=librosa.pyin(y,fmin=60,fmax=400,sr=sr,hop_length=512); q=f[~np.isnan(f)]
-    return (float(np.median(q)),float(12*np.log2(np.percentile(q,90)/np.percentile(q,10)))) if len(q)>5 else (0.,0.)
 _w=None; _l='en'
 def hear(y,prompt=None):
     global _w
@@ -92,45 +80,6 @@ def say(n):
     return str(n)
 def norm(s):  # "70%" and "seventy percent" must compare equal
     s=s.lower().replace('%','percent').replace('&','and'); s=re.sub(r'(\d),(?=\d{3})',r'\1',s); s=re.sub(r'\d+',lambda m:say(m[0]) if _l=='en' else m[0],s); return re.sub(r'[\W_]','',s)
-def voice(c,who):
-    v=dict(c['voices'][who]); H=json.load(open(B+'/voices/voices.json'))
-    if 'house' in v: h=H[v['house']]; v['ref']=B+'/voices/'+h['file']; v['ref_text']=h['text']
-    elif 'ref' in v: v['ref']=v['ref'] if os.path.isabs(v['ref']) else os.path.join(c['dir'],v['ref'])
-    return v
-def voices(a):
-    import soundfile as sf,librosa
-    f=a[0]; c=cfg(f); c['dir']=P(f); nt=int(opt(a,'--takes',3)); ids=a[1].split(',') if len(a)>1 and not a[1].startswith('--') else None; os.makedirs(P(f)+'/takes',exist_ok=True); torch,m=model('Base'); pr={}
-    L=[l for l in spoken(c) if not ids or l['id'] in ids]
-    if not L: print('no spoken lines, nothing to record'); return
-    for s in range(1,nt+1):          # whole script once, then again: a stop halfway still leaves one full set
-        for l in L:
-            o=f"{P(f)}/takes/{l['id']}_{s}.wav"
-            if os.path.exists(o) and not ids: continue
-            w=l['who']; v=voice(c,w)
-            if 'ref' not in v: die(f'voice {w} has no recording to copy. Use "house", or run: studio.py design {f} {w}')
-            if w not in pr: pr[w]=m.create_voice_clone_prompt(ref_audio=v['ref'],ref_text=v['ref_text'])
-            t=time.time(); torch.manual_seed(s*100+len(l['say'])+int(time.time()) % 1000*bool(ids)); y,sr=m.generate_voice_clone(text=l['say'],language=c.get('language','English'),voice_clone_prompt=pr[w],max_new_tokens=60+len(l['say'])*2)   # the cap stops a runaway take
-            sf.write(o,y[0],sr); print(l['id'],s,round(len(y[0])/sr,1),'s made in',round(time.time()-t),flush=True)
-    rate([f])
-def rate(a):
-    import librosa,numpy as np
-    f=a[0]; c=cfg(f); c['dir']=P(f); pick={}; base={}
-    for l in spoken(c):
-        w=l['who']; v=voice(c,w)
-        if w not in base: base[w]=pitch(librosa.load(v['ref'],sr=16000,duration=12)[0])[0] if 'ref' in v else 0
-        for p in sorted(glob.glob(f"{P(f)}/takes/{l['id']}_*.wav")):
-            y=librosa.load(p,sr=16000)[0]; g=hear(y); tx=' '.join(s.text.strip() for s in g); r=difflib.SequenceMatcher(None,norm(l['say']),norm(tx),autojunk=False).ratio(); cf=float(np.mean([s.avg_logprob for s in g])) if g else -3; md,sp=pitch(y)
-            sc=r*10+cf*1.5+min(sp,14)*.09-(abs(np.log2(md/base[w]))*3 if md and base[w] else 0); k=int(p[:-4].rsplit('_',1)[1]); pick.setdefault(l['id'],[]).append((sc,k,r)); print(f"{l['id']} take {k}: match {r:.3f}, {len(y)/16000:.1f} s, pitch {md:.0f} Hz, liveliness {sp:.1f}, score {sc:.2f}",'' if r>.98 else 'HEARD: '+tx,flush=True)
-    best={k:max(v) for k,v in pick.items()}; json.dump({k:v[1] for k,v in best.items()},open(P(f)+'/pick.json','w')); bad=[k for k,v in best.items() if v[2]<.95]; miss=[l['id'] for l in spoken(c) if l['id'] not in best]
-    print('kept',{k:v[1] for k,v in best.items()}); print('NO TAKES YET:',miss) if miss else None; print('RECORD AGAIN OR REWORD:',bad) if bad else None
-def design(a):
-    import soundfile as sf,librosa
-    f,who=a[:2]; c=cfg(f); v=c['voices'][who]
-    if 'design' not in v or 'sample' not in v: die(f'voices.{who} needs "design" (who they are) and "sample" (two or three short sentences)')
-    torch,m=model('VoiceDesign'); os.makedirs(P(f)+'/voices',exist_ok=True)
-    for i in range(1,5):
-        torch.manual_seed(10+i); y,sr=m.generate_voice_design(text=v['sample'],instruct=v['design'],language=c.get('language','English'),max_new_tokens=300); o=f'voices/{who}_{i}.wav'; sf.write(P(f)+'/'+o,y[0],sr); z=librosa.load(P(f)+'/'+o,sr=16000)[0]; md,sp=pitch(z); r=difflib.SequenceMatcher(None,norm(v['sample']),norm(' '.join(s.text for s in hear(z))),autojunk=False).ratio(); print(o,f'{len(z)/16000:.1f} s, pitch {md:.0f} Hz, liveliness {sp:.1f}, match {r:.2f}',flush=True)
-    print(f'Men sit near 90 to 140 Hz, women near 170 to 240. Pick a lively one with match 1.00, then set voices.{who}.ref to its path and .ref_text to the sample.')
 def align(y,txt):
     """Seconds for every word of txt, matched letter by letter to what was heard."""
     import numpy as np,librosa
@@ -165,7 +114,7 @@ def timeline(a):
     import numpy as np,librosa,soundfile as sf
     f=a[0]; c=cfg(f)
     if not spoken(c): return draft(a)
-    if not os.path.exists(P(f)+'/pick.json'): die('no voices recorded yet. Run voices, or split')
+    if not os.path.exists(P(f)+'/pick.json'): die('no recording yet. Run split with one, or use draft for captions and music')
     pick=json.load(open(P(f)+'/pick.json')); rms=lambda y,h=480:np.sqrt((y[:len(y)//h*h].reshape(-1,h)**2).mean(1))
     def trim(y,mx):
         e=rms(y); q=e>np.percentile(e,95)*.035; on=np.where(q)[0]; i,b=max(0,on[0]-3),min(len(e),on[-1]+9); out=[]
@@ -201,7 +150,7 @@ def draft(a):
         for w in l['say'].split(): d=.16+len(norm(w))*.042; W.append([w,round(t,3),round(t+d,3)]); t+=d+(.3 if w[-1] in '.?!' else .12 if w[-1]==',' else .02)
         t=W[-1][2]; S[l['id']]=dict(t0=round(t0,3),t1=t,who=l['who'],words=W)
     D=round(t+c.get('tail',2.7),2); env={w:''.join('5' if any(s['who']==w and any(q[1]<=i/FPS<=q[2] for q in s['words']) for s in S.values()) and i%6<4 else '0' for i in range(int(D*FPS)+31)) for w in dict.fromkeys(l['who'] for l in spoken(c))}
-    json.dump(dict(dur=D,seg=S,env=env,estimated=bool(spoken(c))),open(P(f)+'/timeline.json','w')); print(*(('estimated length',D,'s,',sum(len(l['say'].split()) for l in spoken(c)),'spoken words. Run timeline once the voices are recorded, or carry on for a film with captions and music only') if spoken(c) else ('film length',D,'s, no voices')))
+    json.dump(dict(dur=D,seg=S,env=env,estimated=bool(spoken(c))),open(P(f)+'/timeline.json','w')); print(*(('estimated length',D,'s,',sum(len(l['say'].split()) for l in spoken(c)),'spoken words. Carry on for captions and music, or add a recording with split, then run timeline') if spoken(c) else ('film length',D,'s, no voices')))
 def guessed(f): dur(f); return json.load(open(P(f)+'/timeline.json')).get('estimated',False)
 def score(a):
     c=cfg(a[0])
@@ -242,7 +191,7 @@ def sheet(f,ts,out,cols=3,w=640,rows=None):
         o=out if len(im)<=n else out.replace('.jpg',f'_{k//n}.jpg'); cv2.imwrite(o,np.vstack([np.hstack(z[i:i+cols]) for i in range(0,len(z),cols)])); made.append(o)
     print('look at:',*made)
 def dur(f):
-    if not os.path.exists(P(f)+'/timeline.json'): die('no timeline yet. Run draft, or timeline once the voices exist')
+    if not os.path.exists(P(f)+'/timeline.json'): die('no timeline yet. Run draft')
     return json.load(open(P(f)+'/timeline.json'))['dur']
 def shape(f): w,h=cfg(f).get('size',[1920,1080]); return (3,640,6) if w>=h else (6,320,4)
 def poster(a):
@@ -293,8 +242,8 @@ def finish(a):
     print(('every line understood in the final mix' if spoken(c) and not guessed(f) else 'no voices to check') if not bad else f'HARD TO HEAR: {bad}'); w,h=c.get('size',[1920,1080]); cs=P(f)+'/tmp/final.jpg'
     subprocess.run(['ffmpeg','-v','error','-y','-i',o,'-vf',f"fps={min(1,48/dur(f)):.4f},scale={'320' if w>=h else '180'}:-2,tile={6 if w>=h else 12}x{-(-int(min(48,dur(f)+1))//(6 if w>=h else 12))}",'-frames:v','1',cs],check=True); print('look at:',cs); print('FILM:',o)
 if __name__=='__main__':
-    C={k:globals()[k] for k in('setup','new','variant','poster','voices','rate','design','split','draft','timeline','score','stills','grid','chunk','render','finish')}
+    C={k:globals()[k] for k in('setup','new','variant','poster','split','draft','timeline','score','stills','grid','chunk','render','finish')}
     if len(sys.argv)<2 or sys.argv[1] not in C: print(__doc__); sys.exit(1)
-    need=dict(setup=0,chunk=3,new=1,variant=3,design=2,split=3,poster=2,stills=2).get(sys.argv[1],1)
+    need=dict(setup=0,chunk=3,new=1,variant=3,split=3,poster=2,stills=2).get(sys.argv[1],1)
     if len(sys.argv)-2<need: die('usage:'+next((l for l in __doc__.split('\n') if l.split()[:1]==[sys.argv[1]]),' chunk <film> <from> <to>'))
     C[sys.argv[1]](sys.argv[2:])

@@ -5,7 +5,7 @@
  "style": "flat",
  "fonts": {"display": ["Sora", [600,700,800]], "body": ["Inter", [500,600,700]], "mono": ["JetBrains Mono", [400,500,600]]},
  "palette": {"dark": "#20264A", "brand": "#4C5FEA", "accent": "#FF6B57"},
- "voices": {},
+ "voices": {"nar": {}},
  "lines": [
   {"id": "s0", "show": "One scene, eleven styles", "secs": 1.9},
   {"id": "flat", "show": "flat", "secs": 2.5}, {"id": "paper", "show": "paper", "secs": 2.5}, {"id": "ink", "show": "ink", "secs": 2.5},

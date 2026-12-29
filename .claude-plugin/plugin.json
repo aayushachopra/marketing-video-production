@@ -2,7 +2,7 @@
   "name": "marketing-video-production",
   "displayName": "Marketing Video Production",
   "version": "1.0.0",
-  "description": "Makes animated marketing videos from a business name, a link or a short brief, and delivers a finished MP4. Eleven visual styles, any size, with music, captions and voiceover.",
+  "description": "Makes animated marketing videos from a business name, a link or a short brief, and delivers a finished MP4. Eleven visual styles, any size, with music and captions.",
   "author": { "name": "Aayush Chopra", "url": "https://github.com/aayushachopra" },
   "homepage": "https://github.com/aayushachopra/marketing-video-production",
   "repository": "https://github.com/aayushachopra/marketing-video-production",

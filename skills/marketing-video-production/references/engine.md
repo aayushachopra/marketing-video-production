@@ -6,7 +6,7 @@ A film is a function of time: `shot(t)` must draw the same frame whatever came b
 
 ## runtime.js: time, titles, cuts
 - `S.show.t0`, `S.show.t1`, `DUR`. `wt('show','send')` is the second a word starts (4th argument `2` for its end, 3rd for a repeat). `on('show',t)` and `thru('show',t)`: is a line on, and how far through.
-- `amp('nar',t)`: mouth opening for the character with that voice.
+- `amp('nar',t)`: mouth opening for that speaker, 0 to 1.
 - `film({cuts, over, irises, captions, setup, step})`. `cuts` are `{t0, f, dark}`. `f(t)` either returns a 3D scene or draws in 2D and returns null. `over(t)` draws on top. `captions` takes `{hideFrom, style:{who:{bg,fg}}, y, size}`. `step:12` gives stop motion; clay and paper have it already.
 - `txt(text,X,Y,size,{w,c,f,ls,al,a})`, `rise(...)`, `rr(...)`, `tw(...)` measure and draw text in output pixels. `iris` closes a circle on a cut.
 - Cut 0.1 to 0.25 s before the line that belongs to the new shot.

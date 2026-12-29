@@ -5,7 +5,7 @@
  "style": "flat",
  "fonts": {"display": ["Sora", [600,700,800]], "body": ["Inter", [500,600,700]], "mono": ["JetBrains Mono", [400,500,600]]},
  "palette": {"dark": "#20264A", "brand": "#4C5FEA", "accent": "#FF6B57"},
- "voices": {"nar": {"house": "narrator"}},
+ "voices": {"nar": {}},
  "lines": [
   {"id": "hook", "who": "nar", "gap": 0.2, "say": "You booked eleven jobs this week. You were paid for eight."},
   {"id": "why", "who": "nar", "gap": 0.6, "say": "The other three are on a sticky note, somewhere."},
