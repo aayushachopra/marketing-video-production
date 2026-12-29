@@ -1,0 +1,8 @@
+{
+  "name": "aayushachopra",
+  "owner": { "name": "Aayush Chopra", "url": "https://github.com/aayushachopra" },
+  "description": "Claude plugins by Aayush Chopra",
+  "plugins": [
+    { "name": "marketing-video-production", "source": "./", "description": "Animated marketing videos from a name, a link or a brief" }
+  ]
+}

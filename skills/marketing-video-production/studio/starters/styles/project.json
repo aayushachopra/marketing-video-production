@@ -1,0 +1,17 @@
+{
+ "title": "Style sampler",
+ "size": [1920, 1080],
+ "tail": 1.6,
+ "style": "flat",
+ "fonts": {"display": ["Sora", [600,700,800]], "body": ["Inter", [500,600,700]], "mono": ["JetBrains Mono", [400,500,600]]},
+ "palette": {"dark": "#20264A", "brand": "#4C5FEA", "accent": "#FF6B57"},
+ "voices": {},
+ "lines": [
+  {"id": "s0", "show": "One scene, eleven styles", "secs": 1.9},
+  {"id": "flat", "show": "flat", "secs": 2.5}, {"id": "paper", "show": "paper", "secs": 2.5}, {"id": "ink", "show": "ink", "secs": 2.5},
+  {"id": "sketch", "show": "sketch", "secs": 2.9}, {"id": "blueprint", "show": "blueprint", "secs": 2.7}, {"id": "neon", "show": "neon", "secs": 2.5},
+  {"id": "toy", "show": "toy", "secs": 2.5}, {"id": "clay", "show": "clay", "secs": 2.5}, {"id": "toon", "show": "toon", "secs": 2.5},
+  {"id": "lowpoly", "show": "lowpoly", "secs": 2.5}, {"id": "night", "show": "night", "secs": 2.5},
+  {"id": "end", "show": "Pick one, or mix them", "secs": 2.0}
+ ]
+}

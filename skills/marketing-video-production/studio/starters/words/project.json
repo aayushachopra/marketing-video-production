@@ -1,0 +1,16 @@
+{
+ "title": "Words only starter",
+ "size": [1080, 1920],
+ "tail": 2.2,
+ "style": "flat",
+ "fonts": {"display": ["Anton", [400]], "body": ["Inter", [500,600,700]], "mono": ["JetBrains Mono", [500,600]]},
+ "palette": {"dark": "#14151B", "brand": "#5B3DF5", "accent": "#FF4D2E"},
+ "voices": {},
+ "lines": [
+  {"id": "a", "show": "STOP SCROLLING", "secs": 1.1},
+  {"id": "b", "show": "Your quote is still sitting in their inbox", "secs": 2.4},
+  {"id": "c", "show": "Day 1", "secs": 2.6},
+  {"id": "d", "show": "They picked the one who followed up", "secs": 2.3},
+  {"id": "e", "show": "Your Product", "secs": 2.0}
+ ]
+}

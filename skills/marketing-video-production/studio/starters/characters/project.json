@@ -1,0 +1,16 @@
+{
+ "title": "Starter film",
+ "size": [1920, 1080],
+ "tail": 2.6,
+ "style": "toy",
+ "fonts": {"display": ["Archivo", [600,700,800,900]], "body": ["Public Sans", [500,600,700]], "mono": ["IBM Plex Mono", [400,500,600]]},
+ "palette": {"dark": "#1E3A34", "brand": "#2F8F6B", "accent": "#FF7A3D"},
+ "voices": {"nar": {"house": "narrator"}, "old": {"house": "older_man", "tempo": 1.08, "pause": 0.25}},
+ "lines": [
+  {"id": "a1", "who": "nar", "gap": 0.3, "say": "This is how they used to keep track of orders."},
+  {"id": "q1", "who": "old", "gap": 0.6, "say": "Is that thing safe?"},
+  {"id": "b1", "who": "nar", "gap": 2.6, "say": "It was not."},
+  {"id": "c1", "who": "nar", "gap": 0.6, "say": "Now all forty orders live in one place, and the whole team can see them."},
+  {"id": "d1", "who": "nar", "gap": 0.7, "say": "Your company. Nothing falls through."}
+ ]
+}

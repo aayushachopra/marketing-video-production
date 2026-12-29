@@ -1,0 +1,16 @@
+{
+ "title": "Product demo starter",
+ "size": [1920, 1080],
+ "tail": 2.4,
+ "style": "flat",
+ "fonts": {"display": ["Sora", [600,700,800]], "body": ["Inter", [500,600,700]], "mono": ["JetBrains Mono", [400,500,600]]},
+ "palette": {"dark": "#20264A", "brand": "#4C5FEA", "accent": "#FF6B57"},
+ "voices": {"nar": {"house": "narrator"}},
+ "lines": [
+  {"id": "hook", "who": "nar", "gap": 0.2, "say": "You booked eleven jobs this week. You were paid for eight."},
+  {"id": "why", "who": "nar", "gap": 0.6, "say": "The other three are on a sticky note, somewhere."},
+  {"id": "show", "who": "nar", "gap": 0.7, "say": "So type the job in once. Press send. The client says yes on their phone."},
+  {"id": "win", "who": "nar", "gap": 0.7, "say": "Now every job you do is a job you get paid for."},
+  {"id": "end", "who": "nar", "gap": 0.7, "say": "Your Product. Try it free."}
+ ]
+}
